@@ -1,7 +1,8 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
+import { Avatar } from './avatar';
 import { api } from '../lib/api';
-type Member = { id: string; name: string; email: string; role: 'OWNER' | 'EDITOR' | 'VIEWER' };
+type Member = { id: string; name: string; email: string; avatarUrl?: string | null; role: 'OWNER' | 'EDITOR' | 'VIEWER' };
 export function ProjectTeam({ projectId, owner }: { projectId: string; owner: boolean }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState('');
@@ -18,6 +19,7 @@ export function ProjectTeam({ projectId, owner }: { projectId: string; owner: bo
     try {
       await api(`/projects/${projectId}/members${suffix}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
       setMembers(await api<Member[]>(`/projects/${projectId}/members`));
+      window.dispatchEvent(new Event('redline-team-updated'));
       setStatus('Team updated.');
       return true;
     } catch (e) { setError((e as Error).message); return false; }
@@ -33,7 +35,7 @@ export function ProjectTeam({ projectId, owner }: { projectId: string; owner: bo
     {loading && <p role="status">Loading team…</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {status && <p role="status">{status}</p>}
-    <ul className="team-list">{members.map(member => <li key={member.id}><div><strong>{member.name}</strong><small>{member.email}</small></div>
+    <ul className="team-list">{members.map(member => <li key={member.id}><div className="member-identity"><Avatar name={member.name} src={member.avatarUrl} size={48} /><div><strong>{member.name}</strong><small>{member.email}</small></div></div>
       {owner && member.role !== 'OWNER' ? <div className="team-actions"><label>Role for {member.name}<select aria-label={`Role for ${member.name}`} value={member.role} disabled={busy} onChange={event => void mutate('PATCH', `/${member.id}`, { role: event.target.value })}><option value="EDITOR">Editor</option><option value="VIEWER">Viewer</option></select></label><button className="secondary" disabled={busy} onClick={() => void mutate('DELETE', `/${member.id}`)} aria-label={`Remove ${member.name}`}>Remove</button></div> : <span>{member.role.toLowerCase()}</span>}
     </li>)}</ul>
   </section>;

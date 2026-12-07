@@ -7,13 +7,13 @@ export class TeamService {
   constructor(private readonly prisma: PrismaService) {}
   async list(projectId: string, userId: string) {
     await requireProject(this.prisma, projectId, userId);
-    const project = await this.prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { owner: { select: { id: true, name: true, email: true } }, members: { orderBy: { createdAt: 'asc' }, select: { role: true, user: { select: { id: true, name: true, email: true } } } } } });
+    const project = await this.prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { owner: { select: { id: true, name: true, email: true, avatarUrl: true } }, members: { orderBy: { createdAt: 'asc' }, select: { role: true, user: { select: { id: true, name: true, email: true, avatarUrl: true } } } } } });
     return [{ ...project.owner, role: 'OWNER' }, ...project.members.map(member => ({ ...member.user, role: member.role }))];
   }
   async add(projectId: string, actorId: string, email: string, role: ProjectRole) {
     return this.prisma.transaction(async tx => {
       await requireProject(tx, projectId, actorId, 'owner');
-      const user = await tx.user.findUnique({ where: { email }, select: { id: true, name: true, email: true } });
+      const user = await tx.user.findUnique({ where: { email }, select: { id: true, name: true, email: true, avatarUrl: true } });
       if (!user) throw new NotFoundException('No account with this email. Ask your teammate to register first.');
       if (user.id === actorId) throw new BadRequestException('The owner already has full access');
       const prior = await tx.projectMember.findUnique({ where: { projectId_userId: { projectId, userId: user.id } } });

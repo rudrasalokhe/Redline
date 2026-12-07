@@ -13,3 +13,10 @@ export class RegisterDto extends LoginDto {
   @IsString() @MinLength(1) @MaxLength(100) @Matches(/\S/)
   name!: string;
 }
+
+export class ProfileDto {
+  @IsString() @MinLength(1) @MaxLength(100) @Matches(/\S/)
+  name!: string;
+  @IsString() @MaxLength(90000) @Matches(/^(data:image\/webp;base64,[A-Za-z0-9+/=]+)?$/)
+  avatarUrl!: string;
+}
