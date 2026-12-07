@@ -1,0 +1,13 @@
+0.5s: Meet Image Review. A calmer workspace for design feedback, revisions, and approvals.
+
+6.5s: Open your project, then select the artwork you want to review.
+
+11.5s: Upload a revised image. It processes in the background, then appears as version two.
+
+19.0s: Your earlier version stays available, with its feedback kept separate.
+
+23.5s: Click directly on the artwork to drop a pin. Add a comment, and keep the conversation exactly where it belongs.
+
+34.0s: Choose Compare versions, then drag the slider to reveal what changed. Switch between revisions without losing context.
+
+44.0s: From first draft to final review, every detail stays together.

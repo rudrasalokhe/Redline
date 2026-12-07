@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum VersionStatus {
+  IN_REVIEW
+  PROCESSING
+  READY
+  FAILED
+  APPROVED
+}
+
+enum ActivityType {
+  PROJECT_CREATED
+  ASSET_CREATED
+  VERSION_UPLOADED
+  PIN_CREATED
+  PIN_RESOLVED
+  PIN_REOPENED
+  COMMENT_CREATED
+  VERSION_APPROVED
+  SHARE_CREATED
+  TEAM_UPDATED
+}
+
+model User {
+  id               String        @id @default(uuid()) @map("_id")
+  email            String        @unique
+  name             String
+  passwordHash     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  ownedProjects    Project[]     @relation("ProjectOwner")
+
+  uploadedVersions Version[]     @relation("VersionUploader")
+  approvedVersions Version[]     @relation("VersionApprover")
+  pins             Pin[]
+  comments         Comment[]
+  activities       ActivityLog[]
+  uploads          UploadIntent[]
+  shareLinks       ShareLink[]
+  memberships      ProjectMember[]
+}
+
+model Project {
+  writeRevision Int @default(0)
+  id         String        @id @default(uuid()) @map("_id")
+  name       String
+  status     ProjectStatus @default(ACTIVE)
+  ownerId    String
+  owner      User          @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  assets     Asset[]
+  activities ActivityLog[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  members    ProjectMember[]
+
+  @@index([ownerId])
+}
+
+model Asset {
+  writeRevision Int @default(0)
+  id        String    @id @default(uuid()) @map("_id")
+  name      String
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions  Version[]
+  uploads   UploadIntent[]
+  shareLinks ShareLink[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([projectId])
+}
+
+model Version {
+  writeRevision Int @default(0)
+  processingLeaseUntil DateTime @default(now())
+  processingToken String?
+  processingAttempts Int @default(0)
+  id           String        @id @default(uuid()) @map("_id")
+  assetId      String
+  asset        Asset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  number       Int
+  imageUrl     String?
+  uploadKey    String @unique @default(uuid())
+  sourceETag   String?
+  thumbnailKey String?
+  format       String?
+  processingError String?
+  storageKey   String?
+  originalName String?
+  mimeType     String?
+  sizeBytes    BigInt?
+  width        Int?
+  height       Int?
+  status       VersionStatus @default(IN_REVIEW)
+  uploadedById String
+  uploadedBy   User          @relation("VersionUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  approvedById String?
+  approvedBy   User?         @relation("VersionApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  approvedAt   DateTime?
+  approvedByName String?
+  lockedAt     DateTime?
+  pins         Pin[]
+  approvalEmail EmailNotification?
+  createdAt    DateTime      @default(now())
+
+  @@unique([assetId, number])
+  @@index([status, processingLeaseUntil])
+  @@index([uploadedById])
+  @@index([approvedById])
+}
+
+model UploadIntent {
+  id           String   @id @default(uuid()) @map("_id")
+  fileKey      String   @unique
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  assetId      String
+  asset        Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  originalName String
+  contentType  String
+  sizeBytes    Int
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([ownerId, assetId])
+  @@index([expiresAt])
+}
+
+model Pin {
+  id         String    @id @default(uuid()) @map("_id")
+  versionId  String
+  version    Version   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  authorId   String?
+  author     User?      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  clientName String?
+  // Image-relative percentages in the inclusive range 0–100.
+  x          Float
+  y          Float
+  resolvedAt DateTime?
+  comments   Comment[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([versionId])
+  @@index([authorId])
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @map("_id")
+  pinId     String
+  pin       Pin      @relation(fields: [pinId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  clientName String?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([pinId, createdAt])
+  @@index([authorId])
+}
+
+model ActivityLog {
+  id        String       @id @default(uuid()) @map("_id")
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actor     User?         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  clientName String?
+  type      ActivityType
+  metadata  Json         @default("{}")
+  createdAt DateTime     @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([actorId])
+}
+
+model ShareLink {
+  token       String   @id @map("_id")
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([assetId])
+  @@index([createdById])
+  @@index([expiresAt])
+}
+
+model EmailNotification {
+  leaseUntil DateTime @default(now())
+  leaseToken String?
+  id                String   @id @default(uuid()) @map("_id")
+  versionId         String   @unique
+  version           Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  recipient         String
+  subject           String
+  bodyText          String
+  bodyHtml          String
+  status            String   @default("PENDING")
+  attempts          Int      @default(0)
+  nextAttemptAt     DateTime @default(now())
+  consoleLoggedAt   DateTime?
+  sentAt            DateTime?
+  providerMessageId String?
+  lastError         String?
+  createdAt         DateTime @default(now())
+
+  @@index([status, nextAttemptAt, leaseUntil])
+}
+
+enum ProjectRole {
+  EDITOR
+  VIEWER
+}
+
+model ProjectMember {
+  id String @id @default(uuid()) @map("_id")
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role ProjectRole
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+

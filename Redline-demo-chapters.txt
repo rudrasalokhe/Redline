@@ -1,0 +1,59 @@
+0:00 Meet Redline
+Meet Redline. One workspace for design reviews, client feedback, and clear approvals. Let's walk through the complete product, from creating a project to signing off the final version.
+
+0:12 Accounts and sign-in
+Start by creating an account with your name, email, and password. Returning designers can sign in to their own workspace. Projects and permissions are connected to each person's account.
+
+0:25 Projects
+Create a project to organize a client engagement or campaign. Your workspace lists both projects you own and projects shared with you, with your role shown beside each one.
+
+0:38 Assets and direct uploads
+Inside a project, create an asset for each piece of artwork. Choose a JPEG, PNG, WebP, or AVIF image, up to twenty megabytes and forty megapixels. Upload progress and background processing keep you informed until the preview is ready.
+
+0:56 Pinned feedback and replies
+Click the exact spot that needs attention and leave a numbered feedback pin. Each pin opens its own conversation. Add replies, select a marker or sidebar thread, and keep every discussion connected to the artwork.
+
+1:12 Resolve and reopen
+Resolve a feedback thread when the issue is addressed. Its marker changes appearance so you can distinguish completed feedback. Reopen it whenever another change is needed. Your comments and decisions stay saved after refresh.
+
+1:27 Upload a new version
+Ready with a revision? Upload it to the same asset. Redline automatically creates version two while preserving version one. The image processes in the background, then appears with a fresh set of feedback threads.
+
+1:44 Version history
+Use the version dropdown to move between revisions. Each version shows its own image, status, and pins. Feedback from the first draft never gets mixed into the next one.
+
+1:57 Visual comparison
+Open Compare versions and choose the pair you want to inspect. Drag the divider to reveal the differences. The summary shows how many feedback threads on the older version have been resolved. Keyboard controls work too.
+
+2:11 Add team members
+The Team tab is where owners add collaborators. Enter the email of an existing registered account and assign Editor or Viewer. Access is granted immediately. Owners can change roles, while ownership itself stays protected.
+
+2:28 Editor permissions
+Here is the same project from an editor's account. Editors can create assets, upload revisions, add pins and replies, and resolve feedback. Team management and creating client share links remain with the project owner.
+
+2:42 Viewer permissions
+A viewer gets read-only access. They can inspect artwork, version history, comparisons, activity, and the team roster. Uploading and feedback controls are restricted. These permissions are enforced by the backend, not just hidden on screen.
+
+2:59 Share with a client
+When you are ready for client feedback, choose Share with client. Redline copies a private review link that expires in seven days. The client can open it without creating a designer account. Invalid or expired links are rejected.
+
+3:17 Client review without an account
+The client enters their name, which is remembered for this link. They can browse the asset's versions, drop pins, and reply to existing conversations. Their name is saved with the feedback so the designer knows who said what.
+
+3:33 Designer receives client feedback
+Back in the designer workspace, the client's feedback appears automatically with their name attached. Open the thread, reply to the client, and resolve it once the requested adjustment has been reviewed.
+
+3:46 Client approval
+The client can approve the selected version with one action. Redline records who approved it and when, then displays an Approved badge. That version is locked against new pins and comments for clients and designers alike.
+
+4:02 Approval notifications
+The approved state also appears on the designer's side. Approval queues an email to the project owner through Resend. A separate worker handles delivery and temporary failures, with retries and duplicate prevention. This demonstration uses test accounts without sending client emails.
+
+4:20 Project activity
+The Activity tab tells the whole story: uploads, new versions, pins, replies, resolutions, share links, team changes, and approvals. Entries identify the designer or client, with version and pin numbers, relative times, and an optional asset filter.
+
+4:41 Change and revoke access
+Project owners stay in control. Change a member's role or remove them from the team. Removed members lose authenticated project access on their next request. Team changes are recorded in the activity feed.
+
+4:58 The complete Redline workflow
+That's Redline: organized projects, precise feedback, clear version history, team permissions, and a simple path to client approval. The current demo runs locally. Hosting and cloud storage are the next steps for sharing it with clients on other devices.

@@ -1,0 +1,9 @@
+[
+  { "start": 0.5, "end": 6.5, "text": "Meet Image Review. A calmer workspace for design feedback, revisions, and approvals." },
+  { "start": 6.5, "end": 11.5, "text": "Open your project, then select the artwork you want to review." },
+  { "start": 11.5, "end": 19, "text": "Upload a revised image. It processes in the background, then appears as version two." },
+  { "start": 19, "end": 23.5, "text": "Your earlier version stays available, with its feedback kept separate." },
+  { "start": 23.5, "end": 34, "text": "Click directly on the artwork to drop a pin. Add a comment, and keep the conversation exactly where it belongs." },
+  { "start": 34, "end": 44, "text": "Choose Compare versions, then drag the slider to reveal what changed. Switch between revisions without losing context." },
+  { "start": 44, "end": 50.1, "text": "From first draft to final review, every detail stays together." }
+]

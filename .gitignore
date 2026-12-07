@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+dist/
+*.tsbuildinfo
+.local-postgres/
+.local-postgres.log
+.local-tools/
+.local-storage/
+.local-redis/
+
+# Generated recordings and runtime logs
+*.mp4
+*.wav
+*.log
+

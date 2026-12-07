@@ -1,0 +1,11 @@
+Redline brings design reviews, team feedback, and client approvals into one workspace.
+
+Organize your work into projects and assets. Upload an image, and Redline processes it into a preview ready for review.
+
+Click directly on the artwork to leave a feedback pin. Reply in the same thread, resolve completed changes, and keep every discussion connected to the right detail.
+
+Upload revisions without losing earlier versions. Compare two designs with the slider to see exactly what changed.
+
+Add collaborators with editor or viewer access. Editors can contribute to the work, while viewers can review it without making changes.
+
+Share a private review link with your client. They can leave feedback without an account. When they approve, Redline records the decision and locks that version.

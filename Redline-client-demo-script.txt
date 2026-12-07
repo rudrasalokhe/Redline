@@ -1,0 +1,17 @@
+Your client workflow. In one place.
+Client feedback gets messy when files, comments, and approvals live in different places. I built Redline to bring that workflow together.
+
+Know exactly what needs changing
+Clients can point to the exact detail they want changed, so every conversation stays connected to the design.
+
+Make revisions easy to review
+Revisions stay organized, and visual comparison makes it easy to see what changed between versions.
+
+Give collaborators the right access
+Your team gets the right level of access, with separate editor and viewer roles.
+
+Give clients a clear path to sign-off
+Clients review through a private link, without creating an account. Approval records their decision and locks that version.
+
+Need a workflow like this?
+I build custom client portals and workflow tools for businesses. Send me the process you want to improve, and let’s discuss what we can build.

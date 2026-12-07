@@ -1,0 +1,42 @@
+{
+  "name": "@image-review/api",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "prisma generate && nest build",
+    "start": "node dist/main.js",
+    "worker": "node dist/worker.js",
+    "worker:dev": "nest start --entryFile worker --watch",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma db push",
+    "db:deploy": "prisma db push",
+    "db:validate": "prisma validate"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/passport": "^12.0.2",
+    "@nestjs/platform-express": "^11.0.0",
+    "@prisma/client": "^6.19.0",
+    "bcrypt": "^6.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "mongodb": "^7.10.0",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^22.0.0",
+    "@types/passport": "^1.0.17",
+    "@types/passport-jwt": "^4.0.2",
+    "prisma": "^6.19.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium, expect } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
+import sharp from 'sharp';
+process.loadEnvFile('api/.env');
+const db = new PrismaClient();
+const suffix = randomUUID();
+const emails = ['owner', 'editor', 'viewer', 'outsider'].map(role => `${role}-${suffix}@example.com`);
+let browser;
+async function request(path, token, body, status = body ? 201 : 200, method = body ? 'POST' : 'GET') {
+  const response = await fetch(`http://localhost:3002${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  assert.equal(response.status, status, `${path}: ${await response.clone().text()}`);
+  return response.json();
+}
+try {
+  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://localhost:3002/health')).ok) break; } catch {} await delay(250); }
+  const users = [];
+  for (const [index, name] of ['Owner', 'Editor', 'Viewer', 'Outsider'].entries()) users.push(await request('/auth/register', null, { email: emails[index], name, password: 'Team-test-123!' }));
+  const [owner, editor, viewer, outsider] = users;
+  const token = owner.access_token;
+  const project = await request('/projects', token, { name: 'Team campaign' });
+  const privateProject = await request('/projects', outsider.access_token, { name: 'Private campaign' });
+  const asset = await request(`/projects/${project.id}/assets`, token, { name: 'Team image' });
+  const base = `/projects/${project.id}`;
+  await request(`${base}/members`, editor.access_token, undefined, 404);
+  await request(`${base}/members`, token, { email: emails[1], role: 'EDITOR' });
+  await request(`${base}/members`, token, { email: emails[1], role: 'EDITOR' });
+  assert.equal((await request(`${base}/members`, token)).length, 2);
+  await request(`${base}/members`, token, { email: emails[0], role: 'EDITOR' }, 400);
+  await request(`${base}/members`, token, { email: emails[2], role: 'OWNER' }, 400);
+  await request(`${base}/members`, token, { email: 'missing@example.com', role: 'EDITOR' }, 404);
+  await request(`${base}/members`, editor.access_token, { email: emails[2], role: 'EDITOR' }, 403);
+  await request(`${base}/members/${owner.user.id}`, token, undefined, 400, 'DELETE');
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  async function contextFor(user) {
+    const context = await browser.newContext();
+    await context.addInitScript(value => localStorage.setItem('image-review-token', value), user.access_token);
+    return context.newPage();
+  }
+  const ownerPage = await contextFor(owner);
+  await ownerPage.goto(`http://localhost:3100/projects/${project.id}`);
+  await ownerPage.getByRole('button', { name: 'Team', exact: true }).click();
+  await ownerPage.getByLabel('Teammate email').fill(emails[2]);
+  await ownerPage.getByLabel('Role', { exact: true }).selectOption('VIEWER');
+  await ownerPage.getByRole('button', { name: 'Add team member' }).click();
+  await expect(ownerPage.getByLabel('Role for Viewer')).toHaveValue('VIEWER');
+  for (const user of [editor, viewer]) {
+    const projects = await request('/projects', user.access_token);
+    assert.ok(projects.some(p => p.id === project.id));
+    assert.ok(!projects.some(p => p.id === privateProject.id));
+    await request(`/projects/${privateProject.id}`, user.access_token, undefined, 404);
+    await request(`${base}/assets`, user.access_token);
+    await request(`${base}/activity`, user.access_token);
+    await request(`${base}/members`, user.access_token);
+    await request(`/assets/${asset.id}/share`, user.access_token, undefined, 404, 'POST');
+  }
+  await request(`${base}/members/${viewer.user.id}`, editor.access_token, { role: 'EDITOR' }, 403, 'PATCH');
+  await request(`${base}/members/${editor.user.id}`, viewer.access_token, undefined, 403, 'DELETE');
+  await request(`${base}/assets`, viewer.access_token, { name: 'Forbidden asset' }, 403);
+  await request(`${base}/assets`, editor.access_token, { name: 'Editor asset' });
+  const image = await sharp({ create: { width: 600, height: 400, channels: 3, background: '#71977e' } }).png().toBuffer();
+  const signBody = { assetId: asset.id, fileName: 'team.png', contentType: 'image/png', sizeBytes: image.length };
+  await request('/versions/upload-url', viewer.access_token, signBody, 403);
+  const signed = await request('/versions/upload-url', editor.access_token, signBody);
+  assert.ok((await fetch(signed.uploadUrl, { method: 'PUT', headers: signed.headers, body: image })).ok);
+  const version = await request(`/assets/${asset.id}/versions`, editor.access_token, { fileKey: signed.fileKey });
+  for (let i = 0; i < 30; i++) { const current = (await request(`/assets/${asset.id}/versions`, editor.access_token))[0]; if (current.status === 'READY') break; await delay(1000); }
+  const pinBody = { x: 40, y: 40, body: 'Editor feedback' };
+  const pin = await request(`/versions/${version.id}/pins`, editor.access_token, pinBody);
+  await request(`/pins/${pin.id}/comments`, editor.access_token, { body: 'Editor reply' });
+  await request(`/pins/${pin.id}`, editor.access_token, { resolved: true }, 200, 'PATCH');
+  const v2 = await db.version.create({ data: { assetId: asset.id, uploadedById: owner.user.id, number: 2, status: 'READY', imageUrl: `data:image/png;base64,${image.toString('base64')}` } });
+  await request(`/assets/${asset.id}/versions`, viewer.access_token);
+  await request(`/versions/${version.id}/pins`, viewer.access_token);
+  await request(`/assets/${asset.id}/compare?a=1&b=2`, viewer.access_token);
+  await request(`/versions/${version.id}/pins`, viewer.access_token, pinBody, 403);
+  await request(`/pins/${pin.id}/comments`, viewer.access_token, { body: 'Forbidden' }, 403);
+  await request(`/pins/${pin.id}`, viewer.access_token, { resolved: false }, 403, 'PATCH');
+  await request(`/assets/${asset.id}/versions`, viewer.access_token, { fileKey: signed.fileKey }, 403);
+  const viewerPage = await contextFor(viewer);
+  await viewerPage.goto(`http://localhost:3100/projects/${project.id}`);
+  await expect(viewerPage.getByRole('link', { name: 'Team image', exact: false })).toBeVisible();
+  await expect(viewerPage.getByRole('button', { name: 'Add asset', exact: true })).toHaveCount(0);
+  await viewerPage.getByRole('button', { name: 'Team', exact: true }).click();
+  await expect(viewerPage.getByText(emails[1], { exact: true })).toBeVisible();
+  await expect(viewerPage.getByRole('button', { name: 'Add team member' })).toHaveCount(0);
+  await viewerPage.goto(`http://localhost:3100/projects/${project.id}/assets/${asset.id}`);
+  await expect(viewerPage.getByRole('button', { name: 'Add pin at center' })).toBeDisabled();
+  await expect(viewerPage.getByRole('button', { name: 'Upload version' })).toHaveCount(0);
+  await expect(viewerPage.getByRole('button', { name: 'Share with client' })).toHaveCount(0);
+  const editorPage = await contextFor(editor);
+  await editorPage.goto(`http://localhost:3100/projects/${project.id}/assets/${asset.id}`);
+  await expect(editorPage.getByRole('button', { name: 'Upload version' })).toBeVisible();
+  await expect(editorPage.getByRole('button', { name: 'Add pin at center' })).toBeEnabled();
+  await ownerPage.getByLabel('Role for Editor').selectOption('VIEWER');
+  await expect(editorPage.getByText('Viewer access', { exact: false })).toBeVisible({ timeout: 10000 });
+  await request(`/versions/${v2.id}/pins`, editor.access_token, pinBody, 403);
+  await ownerPage.getByLabel('Role for Editor').selectOption('EDITOR');
+  await expect(editorPage.getByRole('button', { name: 'Upload version' })).toBeVisible({ timeout: 10000 });
+  await ownerPage.getByRole('button', { name: 'Remove Viewer', exact: true }).click();
+  await expect(ownerPage.getByText(emails[2], { exact: true })).toHaveCount(0);
+  await request(`/assets/${asset.id}`, viewer.access_token, undefined, 404);
+  assert.ok(!(await request('/projects', viewer.access_token)).some(p => p.id === project.id));
+  await request(`${base}/members/${editor.user.id}`, token, undefined, 200, 'DELETE');
+  for (const path of [base, `${base}/assets`, `${base}/activity`, `${base}/members`, `/assets/${asset.id}`, `/assets/${asset.id}/versions`, `/assets/${asset.id}/compare?a=1&b=2`, `/versions/${version.id}/pins`]) await request(path, editor.access_token, undefined, 404);
+  await request(`/assets/${asset.id}/versions`, editor.access_token, { fileKey: signed.fileKey }, 404);
+  await request(`/versions/${version.id}/pins`, editor.access_token, pinBody, 404);
+  await request(`/pins/${pin.id}/comments`, editor.access_token, { body: 'Revoked' }, 404);
+  const activity = await request(`${base}/activity`, token);
+  assert.ok(activity.some(row => row.actor.name === 'Editor' && row.action === 'VERSION_UPLOADED'));
+  assert.equal(activity.filter(row => row.action === 'TEAM_UPDATED').length, 6);
+  console.log('PASS: owner team UI, shared project discovery, editor signed uploads/assets/feedback, viewer read-only UI and all API write restrictions, role changes, revocation, cross-project isolation, immutable owner and team activity.');
+} finally {
+  await browser?.close();
+  const users = await db.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
+  await db.project.deleteMany({ where: { ownerId: { in: users.map(user => user.id) } } });
+  await db.user.deleteMany({ where: { email: { in: emails } } });
+  await db.$disconnect();
+}

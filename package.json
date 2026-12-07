@@ -1,0 +1,39 @@
+{
+  "name": "image-review",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w api",
+    "worker": "npm run worker -w api",
+    "worker:dev": "npm run worker:dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build --workspaces",
+    "db:generate": "npm run db:generate -w api",
+    "db:validate": "npm run db:validate -w api",
+    "db:migrate": "npm run db:deploy -w api",
+    "db:deploy": "npm run db:deploy -w api",
+    "test:block2": "node scripts/verify-block2.mjs",
+    "test:block3": "node scripts/verify-block3.mjs",
+    "test:block4": "node scripts/verify-block4.mjs",
+    "dev:local": "node scripts/dev-local.mjs",
+    "test:block5": "node scripts/verify-block5.mjs",
+    "test:block6": "node scripts/verify-block6.mjs",
+    "test:block7": "node scripts/verify-block7.mjs",
+    "test:notifications": "node scripts/verify-notifications.mjs",
+    "notifications": "node scripts/notifications.mjs",
+    "test:team": "node scripts/verify-team.mjs",
+    "demo:record": "node scripts/record-demo.mjs",
+    "demo:narrate": "node scripts/narrate-demo.mjs",
+    "demo:redline": "node scripts/record-redline-tour.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "s3rver": "^3.7.1"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/win32-x64": "4.1.0"
+  }
+}
